@@ -1,0 +1,102 @@
+{
+  // OpenTelemetry Docker Log Collection - VSCode Settings
+  // Optimized for YAML configuration editing and Docker development
+
+  // YAML configuration
+  // Note: OpenTelemetry Collector schema URL not available, validation disabled
+  // "yaml.schemas": {
+  //   "https://raw.githubusercontent.com/open-telemetry/opentelemetry-collector/main/docs/schemas/config.schema.json": [
+  //     "config/*.yaml",
+  //     "config/*.yml"
+  //   ]
+  // },
+  "yaml.format.enable": true,
+  "yaml.validate": true,
+  "yaml.hover": true,
+  "yaml.completion": true,
+  "yaml.customTags": [
+    "!And scalar",
+    "!If scalar",
+    "!Not scalar",
+    "!Equals scalar",
+    "!Or scalar",
+    "!FindInMap sequence",
+    "!Base64 scalar",
+    "!Cidr scalar",
+    "!Ref scalar",
+    "!Sub scalar",
+    "!GetAtt scalar",
+    "!GetAZs scalar",
+    "!ImportValue scalar",
+    "!Select sequence",
+    "!Split sequence",
+    "!Join sequence"
+  ],
+
+  // File associations
+  "files.associations": {
+    "*.yaml": "yaml",
+    "*.yml": "yaml",
+    "docker-compose*.yaml": "dockercompose",
+    "docker-compose*.yml": "dockercompose",
+    "*.log": "log"
+  },
+
+  // Editor settings
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "redhat.vscode-yaml",
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "editor.trimAutoWhitespace": true,
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "files.exclude": {
+    "**/.git": true,
+    "**/.DS_Store": true,
+    "**/data/storage/**": true
+  },
+
+  // Docker extension settings
+  "docker.showStartPage": false,
+  "docker.defaultRegistryPath": "",
+  "docker.commands.build": "docker-compose build",
+  "docker.commands.up": "docker-compose up -d",
+  "docker.commands.down": "docker-compose down",
+
+  // Terminal settings
+  "terminal.integrated.defaultProfile.osx": "zsh",
+  "terminal.integrated.cwd": "${workspaceFolder}",
+
+  // Search settings
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/data": true,
+    "**/.git": true
+  },
+
+  // File watcher settings
+  // Exclude storage directory but allow watching output_logs.log for auto-refresh
+  "files.watcherExclude": {
+    "**/data/storage/**": true,
+    "**/.git/**": true
+  },
+
+  // Auto-refresh settings for log files
+  // Note: VSCode/Cursor doesn't auto-reload files without user interaction for safety
+  // It will show a notification when files change externally - click "Reload" to see updates
+  // For true auto-refresh, use the "Log Watcher" extension or terminal: tail -f data/output_logs.log
+  "files.autoSave": "off",
+  "files.hotExit": "on",
+
+  // Enable refresh when window regains focus
+  "files.refreshOnWindowFocus": true,
+
+  // Polling settings for file watching (helps with network drives and some file systems)
+  // This can help detect changes more reliably
+  "files.watcherInclude": [
+    "**/data/output_logs.log"
+  ],
+
+  "makefile.configureOnOpen": true
+}
+

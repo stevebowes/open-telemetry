@@ -1,0 +1,31 @@
+{
+  "recommendations": [
+    // YAML support
+    "redhat.vscode-yaml",
+
+    // Docker support
+    "ms-azuretools.vscode-docker",
+
+    // Shell script support
+    "timonwong.shellcheck",
+
+    // Git support
+    "eamodio.gitlens",
+
+    // Makefile support
+    "ms-vscode.makefile-tools",
+
+    // General utilities
+    "editorconfig.editorconfig",
+    "ms-vscode.vscode-json",
+
+    // Log file viewer with auto-refresh support
+    "emilast.logfile-highlighter",
+
+    // Log Watcher - provides true auto-refresh for log files
+    // Install and use: Cmd+Shift+P -> "Log Watcher: Watch File..." -> select output_logs.log
+    "Automattic.vscode-logwatcher"
+  ],
+  "unwantedRecommendations": []
+}
+

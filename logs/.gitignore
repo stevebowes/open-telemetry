@@ -1,0 +1,43 @@
+# OpenTelemetry Docker Log Collection - Git Ignore
+
+# Data directory (contains collected logs and state)
+data/storage/*
+data/*.log
+!data/output_logs.log  # Make output_logs.log visible (though typically logs shouldn't be tracked)
+data/*.json
+!data/storage/.gitkeep
+
+# Docker Compose override files
+docker-compose.override.yaml
+docker-compose.override.yml
+
+# Environment files (may contain secrets)
+.env
+.env.local
+
+# IDE and editor files
+.vscode/settings.json.local
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+!data/output_logs.log  # Make output_logs.log visible
+logs/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Backup files
+*.bak
+*.backup
+
+# OS files
+Thumbs.db
+.DS_Store
+

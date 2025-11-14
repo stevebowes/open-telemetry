@@ -1,0 +1,77 @@
+# Docker Compose configuration for OpenTelemetry Collector
+# Production-ready setup with health checks, resource limits, and proper networking
+#
+# Usage:
+#   docker-compose up -d        # Start in detached mode
+#   docker-compose logs -f       # Follow logs
+#   docker-compose down          # Stop and remove containers
+
+services:
+  otel-collector:
+    image: ${OTEL_COLLECTOR_IMAGE:-otel/opentelemetry-collector-contrib:latest}
+    container_name: otel-collector
+    restart: unless-stopped
+
+    # Run as root (UID 0) to access Docker log files (required for /var/lib/docker/containers)
+    # Using numeric UID/GID since the image may not have a "root" user entry
+    # In production, consider using a dedicated user with appropriate permissions
+    user: "0:0"
+
+    volumes:
+      # Mount the collector configuration file
+      - ./config/config.yaml:/etc/otelcol-contrib/config.yaml:ro
+
+      # Mount data directory for persistent storage (offsets and output logs)
+      - ./data:/etc/otelcol-contrib/data
+
+      # Mount Docker container logs directory (read-only)
+      # This allows the filelog receiver to read container log files
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+
+    # Optional environment variables (uncomment and set as needed):
+    # environment:
+    #   - OTEL_CONFIG=/etc/otelcol-contrib/config.yaml
+    #   - OTEL_LOG_LEVEL=debug
+
+    # Optional: Expose OTLP endpoints if needed for future expansion
+    # ports:
+    #   - "4317:4317"   # OTLP gRPC receiver
+    #   - "4318:4318"   # OTLP HTTP receiver
+    #   - "8888:8888"   # Prometheus metrics endpoint
+
+    networks:
+      - otel-network
+
+    healthcheck:
+      # Health check: verify collector process is running
+      # The collector exposes a health endpoint at http://localhost:13133/
+      # but the minimal container image doesn't include HTTP tools.
+      # This check verifies the collector binary responds to --version.
+      test: ["CMD", "/otelcol-contrib", "--version"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    # Resource limits (adjust based on your environment)
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+    # Logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  otel-network:
+    driver: bridge
+    name: otel-network
+

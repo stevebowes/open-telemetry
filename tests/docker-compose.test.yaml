@@ -1,0 +1,70 @@
+# Test configuration for OpenTelemetry Collector
+# This setup includes sample log-generating containers to test the pipeline
+#
+# Usage:
+#   docker-compose -f docker-compose.test.yaml up
+#   docker-compose -f docker-compose.test.yaml down
+
+version: '3.8'
+
+services:
+  # OpenTelemetry Collector (same as main config)
+  otel-collector:
+    image: ${OTEL_COLLECTOR_IMAGE:-otel/opentelemetry-collector-contrib:latest}
+    container_name: otel-collector-test
+    restart: unless-stopped
+    user: root
+    volumes:
+      - ../config/config.yaml:/etc/otelcol-contrib/config.yaml:ro
+      - ../data:/etc/otelcol-contrib/data
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    networks:
+      - test-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:13133/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Test container: Nginx web server (generates access logs)
+  nginx-test:
+    image: nginx:alpine
+    container_name: nginx-test
+    ports:
+      - "8080:80"
+    networks:
+      - test-network
+    # Generate some initial logs
+    command: >
+      sh -c "
+      echo 'Starting Nginx test container...' &&
+      nginx -g 'daemon off;' &
+      sleep 2 &&
+      for i in $$(seq 1 10); do
+        curl -s http://localhost/ > /dev/null || true;
+        sleep 1;
+      done &&
+      tail -f /var/log/nginx/access.log
+      "
+
+  # Test container: Simple log generator
+  log-generator:
+    image: busybox:latest
+    container_name: log-generator
+    networks:
+      - test-network
+    command: >
+      sh -c "
+      echo 'Log generator started at $$(date)' &&
+      while true; do
+        echo 'Test log entry at $$(date +%Y-%m-%d\ %H:%M:%S)';
+        sleep 5;
+      done
+      "
+
+networks:
+  test-network:
+    driver: bridge
+    name: test-network
+

@@ -1,0 +1,107 @@
+# OpenTelemetry Collector Configuration for Docker Log Collection
+# Last verified with official docs: 2024
+# Reference: https://github.com/open-telemetry/opentelemetry-collector-contrib
+#
+# This configuration collects Docker container logs using the filelog receiver,
+# persists read offsets using the file_storage extension, and exports logs
+# to a local file for verification.
+
+receivers:
+  filelog:
+    # Include pattern matches all Docker container log files
+    # Docker stores logs in /var/lib/docker/containers/<container_id>/<container_id>-json.log
+    include:
+      - /var/lib/docker/containers/*/*.log
+
+    # Start reading from the end of files to avoid processing historical logs
+    # Alternative: "beginning" to read from start (useful for initial setup)
+    start_at: end
+
+    # Link to file_storage extension for stateful log reading
+    # This ensures the collector resumes from the correct position after restarts
+    storage: file_storage
+
+    # Optional: Include file path as an attribute (useful for debugging)
+    include_file_path: true
+
+    # Optional: Include file name as an attribute
+    include_file_name: false
+
+    # Optional: Maximum log size to process (prevents processing corrupted files)
+    # max_log_size: 1MiB
+
+    # Optional: Operators for parsing and transforming logs
+    # Uncomment and customize based on your log format:
+    # operators:
+    #   - type: json_parser
+    #     id: docker_json_parser
+    #   - type: add
+    #     field: attributes.source
+    #     value: docker
+
+extensions:
+  file_storage:
+    # Directory for storing file read offsets and state
+    # This path is inside the container and should be mounted to a host volume
+    directory: /etc/otelcol-contrib/data/storage
+
+    # Optional: Timeout for storage operations (default: 1s)
+    # timeout: 1s
+
+    # Optional: Recreate storage directory if it doesn't exist
+    # recreate: true
+
+    # Optional: Compaction settings for storage optimization
+    # compaction:
+    #   on_start: true
+    #   directory: /tmp/
+    #   max_transaction_size: 65536
+
+    # Optional: Disable fsync for better performance (use with caution)
+    # fsync: false
+
+exporters:
+  file:
+    # Output path for collected logs (inside container)
+    # This should be mounted to a host volume for persistence
+    path: /etc/otelcol-contrib/data/output_logs.log
+
+    # Optional: Log rotation settings
+    # rotation:
+    #   max_megabytes: 100
+    #   max_days: 7
+    #   max_backups: 5
+    #   localtime: true
+
+    # Optional: Output format (json, proto, or text)
+    # format: json
+
+    # Optional: Compression (gzip, zstd, or none)
+    # compression: gzip
+
+    # Optional: Flush interval in seconds
+    # flush_interval: 5
+
+service:
+  # Enable the file_storage extension
+  extensions: [file_storage]
+
+  # Define the logs pipeline
+  pipelines:
+    logs:
+      # Receivers that feed into this pipeline
+      receivers: [filelog]
+
+      # Processors (optional - add here for filtering, batching, enrichment)
+      # processors: [memory_limiter, batch, resourcedetection]
+
+      # Exporters that receive processed logs
+      exporters: [file]
+
+  # Optional: Telemetry configuration for collector observability
+  # telemetry:
+  #   logs:
+  #     level: info
+  #   metrics:
+  #     level: detailed
+  #     address: 0.0.0.0:8888
