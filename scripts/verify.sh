@@ -1,18 +1,18 @@
 #!/bin/bash
-# Verify that log collection is working
-# Checks for offset files and output logs
+# Verify that observability collection is working
+# Checks for logs, metrics, traces, and all services
 
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 
-echo "🔍 Verifying OpenTelemetry log collection..."
+echo "🔍 Verifying OpenTelemetry Observability Collection..."
 echo ""
 
 cd "$PROJECT_DIR"
 
-# Check if collector is running
+# Check if services are running
 if ! docker-compose ps | grep -q "otel-collector.*Up"; then
     echo "❌ Error: OpenTelemetry Collector is not running"
     echo "   Start it with: ./scripts/start.sh or docker-compose up -d"
@@ -20,6 +20,26 @@ if ! docker-compose ps | grep -q "otel-collector.*Up"; then
 fi
 
 echo "✅ Collector is running"
+
+# Check other services
+if docker-compose ps | grep -q "prometheus.*Up"; then
+    echo "✅ Prometheus is running"
+else
+    echo "⚠️  Prometheus is not running"
+fi
+
+if docker-compose ps | grep -q "grafana.*Up"; then
+    echo "✅ Grafana is running"
+else
+    echo "⚠️  Grafana is not running"
+fi
+
+if docker-compose ps | grep -q "tempo.*Up"; then
+    echo "✅ Tempo is running"
+else
+    echo "⚠️  Tempo is not running"
+fi
+
 echo ""
 
 # Check for storage directory and offset files
@@ -84,8 +104,52 @@ echo "📝 Recent collector logs:"
 docker-compose logs --tail=10 otel-collector
 
 echo ""
-echo "💡 To generate test logs, run a container:"
-echo "   docker run -d --name test-nginx -p 80:80 nginx"
-echo "   curl http://localhost"
-echo "   Then check: ./scripts/verify.sh"
+
+# Check metrics output file
+OUTPUT_METRICS="$PROJECT_DIR/data/output_metrics.log"
+if [ -f "$OUTPUT_METRICS" ]; then
+    METRICS_SIZE=$(wc -l < "$OUTPUT_METRICS" 2>/dev/null || echo "0")
+    if [ "$METRICS_SIZE" -gt 0 ]; then
+        echo "✅ Metrics output file exists: $OUTPUT_METRICS"
+        echo "   Entries: $METRICS_SIZE"
+    else
+        echo "⚠️  Metrics output file exists but is empty"
+    fi
+else
+    echo "⚠️  Metrics output file not found: $OUTPUT_METRICS"
+fi
+
+echo ""
+
+# Check traces output file
+OUTPUT_TRACES="$PROJECT_DIR/data/output_traces.log"
+if [ -f "$OUTPUT_TRACES" ]; then
+    TRACES_SIZE=$(wc -l < "$OUTPUT_TRACES" 2>/dev/null || echo "0")
+    if [ "$TRACES_SIZE" -gt 0 ]; then
+        echo "✅ Traces output file exists: $OUTPUT_TRACES"
+        echo "   Entries: $TRACES_SIZE"
+    else
+        echo "⚠️  Traces output file exists but is empty"
+    fi
+else
+    echo "⚠️  Traces output file not found: $OUTPUT_TRACES"
+fi
+
+echo ""
+
+# Check Prometheus
+if docker-compose ps | grep -q "prometheus.*Up"; then
+    if curl -s http://localhost:9090/-/healthy > /dev/null 2>&1; then
+        echo "✅ Prometheus is healthy (http://localhost:9090)"
+    else
+        echo "⚠️  Prometheus is running but not responding"
+    fi
+fi
+
+echo ""
+echo "💡 Useful commands:"
+echo "   Test metrics:       ./scripts/test-metrics.sh"
+echo "   Generate test logs: docker run -d --name test-nginx -p 80:80 nginx && curl http://localhost"
+echo "   Prometheus UI:      http://localhost:9090"
+echo "   Grafana UI:         http://localhost:3000 (admin/admin)"
 

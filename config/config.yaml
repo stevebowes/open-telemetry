@@ -5,6 +5,8 @@
 # This configuration collects Docker container logs using the filelog receiver,
 # persists read offsets using the file_storage extension, and exports logs
 # to a local file for verification.
+# Additionally, it collects metrics and traces via OTLP receiver and exports
+# to Prometheus (metrics) and Tempo (traces).
 
 receivers:
   filelog:
@@ -39,6 +41,14 @@ receivers:
     #     field: attributes.source
     #     value: docker
 
+  # OTLP receiver for metrics and traces
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
 extensions:
   file_storage:
     # Directory for storing file read offsets and state
@@ -59,6 +69,19 @@ extensions:
 
     # Optional: Disable fsync for better performance (use with caution)
     # fsync: false
+
+processors:
+  # Memory limiter - should be first in pipeline (prevents OOM)
+  memory_limiter:
+    check_interval: 5s
+    limit_percentage: 90
+    spike_limit_percentage: 20
+
+  # Batch processor - improves export efficiency
+  batch:
+    send_batch_max_size: 512
+    send_batch_size: 256
+    timeout: 8s
 
 exporters:
   file:
@@ -82,21 +105,54 @@ exporters:
     # Optional: Flush interval in seconds
     # flush_interval: 5
 
+  # File exporter for metrics (for debugging/verification)
+  file/metrics:
+    path: /etc/otelcol-contrib/data/output_metrics.log
+
+  # File exporter for traces (for debugging/verification)
+  file/traces:
+    path: /etc/otelcol-contrib/data/output_traces.log
+
+  # Prometheus Remote Write exporter
+  prometheusremotewrite:
+    endpoint: "http://prometheus:9090/api/v1/write"
+    tls:
+      insecure: true
+      insecure_skip_verify: true
+    # Optional: Add external labels
+    # external_labels:
+    #   environment: production
+    #   cluster: docker
+
+  # OTLP exporter for Tempo (traces)
+  otlp/tempo:
+    endpoint: "http://tempo:4317"
+    tls:
+      insecure: true
+
 service:
   # Enable the file_storage extension
   extensions: [file_storage]
 
-  # Define the logs pipeline
+  # Define pipelines for logs, metrics, and traces
   pipelines:
+    # Logs pipeline - collects Docker container logs
     logs:
-      # Receivers that feed into this pipeline
       receivers: [filelog]
-
-      # Processors (optional - add here for filtering, batching, enrichment)
-      # processors: [memory_limiter, batch, resourcedetection]
-
-      # Exporters that receive processed logs
+      processors: [memory_limiter, batch]
       exporters: [file]
+
+    # Metrics pipeline - collects metrics via OTLP
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [prometheusremotewrite, file/metrics]
+
+    # Traces pipeline - collects traces via OTLP
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp/tempo, file/traces]
 
   # Optional: Telemetry configuration for collector observability
   # telemetry:

@@ -1,7 +1,9 @@
-# OpenTelemetry Docker Log Collection - Implementation Guide
+# OpenTelemetry Docker Observability - Implementation Guide
 
 **Last Updated:** 2024
 **Documentation Verified:** Official OpenTelemetry Collector Contrib documentation via Context7
+
+**Note:** This guide covers logs, metrics, and traces collection. For metrics-specific integration details, see [METRICS_INTEGRATION_GUIDE.md](./METRICS_INTEGRATION_GUIDE.md).
 
 ## Table of Contents
 
@@ -20,7 +22,7 @@
 
 ## Introduction
 
-This guide provides a comprehensive walkthrough for implementing OpenTelemetry log collection from Docker containers. The implementation uses the OpenTelemetry Collector Contrib, which provides a vendor-agnostic framework for collecting, processing, and exporting telemetry data.
+This guide provides a comprehensive walkthrough for implementing OpenTelemetry observability collection from Docker containers. The implementation uses the OpenTelemetry Collector Contrib, which provides a vendor-agnostic framework for collecting, processing, and exporting telemetry data (logs, metrics, and traces).
 
 ### Why OpenTelemetry?
 
@@ -40,6 +42,10 @@ opentelemetry-docker-logs/
 ├── docker-compose.yaml          # Container orchestration
 ├── scripts/                     # Helper scripts for common tasks
 ├── data/                        # Persistent data storage
+├── applications/               # Application configurations
+│   ├── prometheus/             # Prometheus configuration
+│   ├── grafana/                # Grafana datasources and dashboards
+│   └── tempo/                  # Tempo configuration
 ├── docs/                        # Documentation (this file)
 └── tests/                       # Test configurations
 ```
@@ -345,10 +351,10 @@ docker-compose up -d
 
 ### Step 3: Verify Collection
 
-Verify that logs are being collected:
+Verify that logs, metrics, and traces are being collected:
 
 ```bash
-# Using the helper script
+# Using the helper script (checks all observability signals)
 ./scripts/verify.sh
 
 # Or using Makefile
@@ -357,11 +363,16 @@ make verify
 
 **What the verify script checks:**
 1. Collector container is running
-2. Storage directory contains offset files
-3. Output log file exists and contains data
-4. Collector health endpoint responds
+2. Prometheus, Grafana, and Tempo services are running
+3. Storage directory contains offset files
+4. Output log file exists and contains data
+5. Output metrics file exists (if metrics have been sent)
+6. Output traces file exists (if traces have been sent)
+7. Prometheus health endpoint responds
 
 **Location:** `scripts/verify.sh`
+
+**Note:** For testing metrics collection, use `./scripts/test-metrics.sh`. See [METRICS_INTEGRATION_GUIDE.md](./METRICS_INTEGRATION_GUIDE.md) for details.
 
 ### Step 4: View Collected Logs
 
